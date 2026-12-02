@@ -130,6 +130,9 @@ public class ExerciseListFragment extends Fragment {
     public void onResume() {
         super.onResume();
         checkProgressAndSetupButtons();
+        if (categoryId == -1) {
+            loadData();
+        }
     }
 
     private void checkProgressAndSetupButtons() {
@@ -156,40 +159,74 @@ public class ExerciseListFragment extends Fragment {
     }
 
     private void loadData() {
-        AssetExerciseRepository repo = new AssetExerciseRepository(requireContext());
-        List<LocalExerciseGroupDto> all = repo.getAllGroups();
-        for (LocalExerciseGroupDto g : all) {
-            if (g.group.equalsIgnoreCase(groupKey) && g.difficulty.equalsIgnoreCase(difficulty)) {
-                currentGroup = g;
-                break;
-            }
-        }
+        if (!isAdded() || getContext() == null) return;
+        final android.content.Context appContext = requireContext().getApplicationContext();
 
-        // Handle generated goals dynamically
-        if (currentGroup == null) {
-            currentGroup = getDynamicGroup(groupKey, difficulty, groupName);
-        }
+        com.homefit.app.util.AppExecutors.diskIO().execute(() -> {
+            LocalExerciseGroupDto roomGroup = com.homefit.app.data.repository.WorkoutLoaderHelper.loadWorkoutFromRoom(
+                    appContext, groupKey, difficulty, groupName
+            );
 
-        if (currentGroup != null) {
-            binding.tvTitle.setText(currentGroup.group_name + " " + currentGroup.difficulty);
-            int count = currentGroup.workouts != null ? currentGroup.workouts.size() : 0;
-            binding.tvDuration.setText(count + " phút");
-            binding.tvCount.setText(count + " Bài tập");
+            com.homefit.app.util.AppExecutors.mainThread().execute(() -> {
+                if (!isAdded() || binding == null || getContext() == null) return;
 
-            adapter.submitList(currentGroup.workouts);
-            displayHeaderBanner();
-            // Hide progress and state view
-            binding.progress.setVisibility(View.GONE);
-            binding.stateView.getRoot().setVisibility(View.GONE);
-            binding.rvExercises.setVisibility(View.VISIBLE);
-        } else {
-            // Error handling
-            binding.progress.setVisibility(View.GONE);
-            binding.stateView.getRoot().setVisibility(View.VISIBLE);
-            binding.stateView.tvStateMessage.setText("Không tìm thấy bài tập");
-        }
+                if (roomGroup != null && roomGroup.workouts != null && !roomGroup.workouts.isEmpty()) {
+                    currentGroup = roomGroup;
+                } else {
+                    AssetExerciseRepository repo = new AssetExerciseRepository(appContext);
+                    List<LocalExerciseGroupDto> all = repo.getAllGroups();
+                    if (all != null) {
+                        for (LocalExerciseGroupDto g : all) {
+                            if (g != null && g.group != null && g.group.equalsIgnoreCase(groupKey) && g.difficulty != null && g.difficulty.equalsIgnoreCase(difficulty)) {
+                                currentGroup = g;
+                                break;
+                            }
+                        }
+                    }
+                    if (currentGroup == null) {
+                        currentGroup = getDynamicGroup(groupKey, difficulty, groupName);
+                    }
+                }
 
-        checkProgressAndSetupButtons();
+                if (currentGroup != null) {
+                    android.content.Context ctx = requireContext();
+                    String fullTitle = (currentGroup.group_name != null ? currentGroup.group_name : "") + " " + (currentGroup.difficulty != null ? currentGroup.difficulty : "");
+                    binding.tvTitle.setText(com.homefit.app.util.LocalizationHelper.localizeWorkoutTitle(ctx, fullTitle.trim()));
+                    int count = currentGroup.workouts != null ? currentGroup.workouts.size() : 0;
+
+                    String subtitleStr = com.homefit.app.util.LocalizationHelper.localizeSubtitle(ctx, count, currentGroup.difficulty);
+                    if (subtitleStr != null && subtitleStr.contains("•")) {
+                        binding.tvDuration.setText(subtitleStr.split("•")[0].trim());
+                    } else {
+                        binding.tvDuration.setText(count + " phút");
+                    }
+
+                    String durCountStr = com.homefit.app.util.LocalizationHelper.getLocalizedDurationAndCount(ctx, count, count);
+                    if (durCountStr != null && durCountStr.contains("•")) {
+                        String[] parts = durCountStr.split("•");
+                        if (parts.length > 1) {
+                            binding.tvCount.setText(parts[1].trim());
+                        } else {
+                            binding.tvCount.setText(count + " Bài tập");
+                        }
+                    } else {
+                        binding.tvCount.setText(count + " Bài tập");
+                    }
+
+                    adapter.submitList(currentGroup.workouts);
+                    displayHeaderBanner();
+                    binding.progress.setVisibility(View.GONE);
+                    binding.stateView.getRoot().setVisibility(View.GONE);
+                    binding.rvExercises.setVisibility(View.VISIBLE);
+                } else {
+                    binding.progress.setVisibility(View.GONE);
+                    binding.stateView.getRoot().setVisibility(View.VISIBLE);
+                    binding.stateView.tvStateMessage.setText("Không tìm thấy bài tập");
+                }
+
+                checkProgressAndSetupButtons();
+            });
+        });
     }
 
     private void displayHeaderBanner() {
@@ -206,8 +243,10 @@ public class ExerciseListFragment extends Fragment {
         String fullUrl = com.homefit.app.ui.common.MediaLoader.resolveUrl(coverUrl);
         com.bumptech.glide.Glide.with(binding.ivHeaderBanner)
                 .load(fullUrl)
+                .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
                 .fitCenter()
                 .placeholder(R.drawable.bg_media_placeholder)
+                .error(R.drawable.ic_workout_placeholder)
                 .into(binding.ivHeaderBanner);
     }
 
@@ -242,6 +281,9 @@ public class ExerciseListFragment extends Fragment {
 
     private void startWorkout(int resumeIndex) {
         if (currentGroup == null) return;
+        if (currentGroup.workouts != null && !currentGroup.workouts.isEmpty()) {
+            com.homefit.app.ui.player.ActiveWorkoutHolder.getInstance().setActiveWorkouts(currentGroup.workouts);
+        }
         NavController navController = NavHostFragment.findNavController(this);
         Bundle args = new Bundle();
         args.putString("groupKey", groupKey);

@@ -66,7 +66,7 @@ public class WorkoutDto {
         @SerializedName("block")
         public String block;
 
-        @SerializedName("position")
+        @SerializedName(value = "position", alternate = {"orderIndex", "order_index", "sortOrder", "sort_order"})
         public int position;
 
         @SerializedName(value = "exerciseId", alternate = {"exercise_id"})
@@ -75,22 +75,28 @@ public class WorkoutDto {
         @SerializedName(value = "roundNum", alternate = {"round_num"})
         public int roundNum;
 
-        @SerializedName("measure")
+        @SerializedName(value = "measure", alternate = {"unit"})
         public String measure;
 
-        @SerializedName("value")
+        @SerializedName(value = "value", alternate = {"quantity"})
         public int value;
 
-        @SerializedName(value = "restAfterSec", alternate = {"rest_after_sec"})
+        @SerializedName(value = "restAfterSec", alternate = {"rest_after_sec", "restSeconds", "rest_seconds"})
         public int restAfterSec;
 
-        @SerializedName(value = "exerciseName", alternate = {"exercise_name"})
+        @SerializedName(value = "exerciseName", alternate = {"exercise_name", "name"})
         public String exerciseName;
 
-        @SerializedName(value = "exerciseMediaUrl", alternate = {"exercise_media_url"})
+        @SerializedName(value = "exerciseMediaUrl", alternate = {"exercise_media_url", "mediaUrl", "media_url"})
         public String exerciseMediaUrl;
 
         @SerializedName(value = "exerciseMediaType", alternate = {"exercise_media_type"})
         public String exerciseMediaType;
+
+        @SerializedName("description")
+        public String description;
+
+        @SerializedName(value = "muscleGroup", alternate = {"muscle_group"})
+        public String muscleGroup;
     }
 }

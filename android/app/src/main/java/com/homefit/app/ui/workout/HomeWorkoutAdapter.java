@@ -79,13 +79,15 @@ public class HomeWorkoutAdapter extends RecyclerView.Adapter<HomeWorkoutAdapter.
                 else if (diffStr.equalsIgnoreCase("Hard")) duration = (int) (count * 2.0);
             }
             
-            String title = dto.group_name + " " + diffStr;
+            String fullRawTitle = (dto.group_name != null ? dto.group_name : "") + " " + diffStr;
+            String title = com.homefit.app.util.LocalizationHelper.localizeWorkoutTitle(binding.getRoot().getContext(), fullRawTitle.trim());
             binding.tvName.setText(title);
 
             int mainBlockCount = count;
-            if (count > 0 && dto.duration_min > 0) {
+            if (count > 0 && dto.duration_min > 0 && dto.workouts != null) {
                 int nonMainCount = 0;
                 for (LocalExerciseGroupDto.LocalWorkoutDto w : dto.workouts) {
+                    if (w == null) continue;
                     if ("Warm-up".equalsIgnoreCase(w.target) || "Cool-down".equalsIgnoreCase(w.target)) {
                         nonMainCount++;
                     }
@@ -95,7 +97,7 @@ public class HomeWorkoutAdapter extends RecyclerView.Adapter<HomeWorkoutAdapter.
                 }
             }
             
-            binding.tvDuration.setText(duration + " phút • " + mainBlockCount + (dto.duration_min > 0 ? " Bài tập / vòng" : " Bài tập"));
+            binding.tvDuration.setText(com.homefit.app.util.LocalizationHelper.getLocalizedDurationAndCount(binding.getRoot().getContext(), duration, mainBlockCount));
             
             // Thumbnail frame: Pure white background with border
             binding.cardThumb.setCardBackgroundColor(0xFFFFFFFF);
@@ -105,45 +107,35 @@ public class HomeWorkoutAdapter extends RecyclerView.Adapter<HomeWorkoutAdapter.
                 coverUrl = getDefaultCoverForGroup(dto.group, dto.group_name);
             }
 
-            if (coverUrl != null && !coverUrl.trim().isEmpty()) {
-                binding.ivCoverImage.setVisibility(View.VISIBLE);
-                binding.ivIcon.setVisibility(View.GONE);
-                String fullUrl = com.homefit.app.ui.common.MediaLoader.resolveUrl(coverUrl);
-                Glide.with(binding.ivCoverImage)
-                        .load(fullUrl)
-                        .fitCenter()
-                        .placeholder(R.drawable.bg_media_placeholder)
-                        .listener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
-                            @Override
-                            public boolean onLoadFailed(@androidx.annotation.Nullable com.bumptech.glide.load.engine.GlideException e, Object model, com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, boolean isFirstResource) {
-                                binding.ivCoverImage.setVisibility(View.GONE);
-                                binding.ivIcon.setVisibility(View.VISIBLE);
-                                return false;
-                            }
+            binding.ivCoverImage.setVisibility(View.VISIBLE);
+            binding.ivIcon.setVisibility(View.GONE);
+            String fullUrl = com.homefit.app.ui.common.MediaLoader.resolveUrl(coverUrl);
 
-                            @Override
-                            public boolean onResourceReady(android.graphics.drawable.Drawable resource, Object model, com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, com.bumptech.glide.load.DataSource dataSource, boolean isFirstResource) {
-                                binding.ivCoverImage.setVisibility(View.VISIBLE);
-                                binding.ivIcon.setVisibility(View.GONE);
-                                return false;
-                            }
-                        })
-                        .into(binding.ivCoverImage);
-            } else {
-                binding.ivCoverImage.setVisibility(View.GONE);
-                binding.ivIcon.setVisibility(View.VISIBLE);
-            }
+            Glide.with(binding.ivCoverImage)
+                    .load(fullUrl)
+                    .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+                    .fitCenter()
+                    .placeholder(R.drawable.bg_media_placeholder)
+                    .error(R.drawable.ic_workout_placeholder)
+                    .into(binding.ivCoverImage);
 
             binding.llDifficulty.removeAllViews();
             int diffIcons = 2; // Default Medium
             int diffColor = R.color.hf_warning;
+            int stripeRes = R.drawable.bg_difficulty_medium;
 
             if (diffStr.equalsIgnoreCase("Easy")) {
                 diffIcons = 1;
                 diffColor = R.color.hf_success;
+                stripeRes = R.drawable.bg_difficulty_easy;
             } else if (diffStr.equalsIgnoreCase("Hard")) {
                 diffIcons = 3;
                 diffColor = R.color.hf_danger;
+                stripeRes = R.drawable.bg_difficulty_hard;
+            }
+
+            if (binding.viewDifficultyStripe != null) {
+                binding.viewDifficultyStripe.setBackgroundResource(stripeRes);
             }
 
             for (int i = 0; i < 3; i++) {

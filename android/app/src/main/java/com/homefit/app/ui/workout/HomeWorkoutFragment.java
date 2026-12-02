@@ -1,5 +1,6 @@
 package com.homefit.app.ui.workout;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -70,9 +71,24 @@ public class HomeWorkoutFragment extends Fragment {
         updateProStateUI();
         updateStreakUI();
         updateChallengeHeroUI();
+        updateGreetingUI();
+        updateStaticCardLocalization();
 
         // Tải/đồng bộ ngay lập tức dữ liệu mới nhất từ backend API vào Room DB
         new com.homefit.app.data.repository.ExerciseRepository(requireContext()).refresh();
+    }
+
+    private void updateStaticCardLocalization() {
+        if (binding == null || !isAdded()) return;
+        Context ctx = requireContext();
+        if (binding.tvForYouCalorieTitle != null) binding.tvForYouCalorieTitle.setText(com.homefit.app.util.LocalizationHelper.localizeWorkoutTitle(ctx, "Đốt cháy calo toàn thân"));
+        if (binding.tvForYouCalorieSub != null) binding.tvForYouCalorieSub.setText(com.homefit.app.util.LocalizationHelper.localizeSubtitle(ctx, 28, "Hard"));
+
+        if (binding.tvForYouLegTitle != null) binding.tvForYouLegTitle.setText(com.homefit.app.util.LocalizationHelper.localizeWorkoutTitle(ctx, "Thử thách sức mạnh chân"));
+        if (binding.tvForYouLegSub != null) binding.tvForYouLegSub.setText(com.homefit.app.util.LocalizationHelper.localizeSubtitle(ctx, 21, "Medium"));
+
+        if (binding.tvTabataTitle != null) binding.tvTabataTitle.setText(com.homefit.app.util.LocalizationHelper.localizeWorkoutTitle(ctx, "6 phút với Tabata"));
+        if (binding.tvStretchBackTitle != null) binding.tvStretchBackTitle.setText(com.homefit.app.util.LocalizationHelper.localizeWorkoutTitle(ctx, "Kéo giãn Lưng"));
     }
 
     @Override
@@ -81,7 +97,37 @@ public class HomeWorkoutFragment extends Fragment {
         updateProStateUI();
         updateStreakUI();
         updateChallengeHeroUI();
+        updateGreetingUI();
         new com.homefit.app.data.repository.ExerciseRepository(requireContext()).refresh();
+    }
+
+    private void updateGreetingUI() {
+        if (binding == null || !isAdded()) return;
+        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        String greetingText;
+        if (hour >= 5 && hour < 12) {
+            greetingText = getString(R.string.home_greeting_morning);
+        } else if (hour >= 12 && hour < 18) {
+            greetingText = getString(R.string.home_greeting_afternoon);
+        } else {
+            greetingText = getString(R.string.home_greeting_evening);
+        }
+
+        com.homefit.app.data.prefs.OnboardingStore store = new com.homefit.app.data.prefs.OnboardingStore(requireContext());
+        String goal = store.getGoal();
+        String subtitleText = getString(R.string.home_subtitle_default);
+        if ("fatloss".equals(goal)) {
+            subtitleText = getString(R.string.home_subtitle_fatloss, store.calculateTargetDailyCalories());
+        } else if ("muscle".equals(goal)) {
+            subtitleText = getString(R.string.home_subtitle_muscle);
+        } else if ("abs".equals(goal)) {
+            subtitleText = getString(R.string.home_subtitle_abs);
+        } else if ("keepfit".equals(goal)) {
+            subtitleText = getString(R.string.home_subtitle_keepfit);
+        }
+
+        if (binding.tvGreeting != null) binding.tvGreeting.setText(greetingText);
+        if (binding.tvGreetingSubtitle != null) binding.tvGreetingSubtitle.setText(subtitleText);
     }
 
     private void updateChallengeHeroUI() {
@@ -97,13 +143,13 @@ public class HomeWorkoutFragment extends Fragment {
         int durationMin = session != null ? session.duration_min : 11;
         int count = session != null && session.workouts != null ? session.workouts.size() : 14;
 
-        binding.tvFirstDayLabel.setText("THỬ THÁCH BẢN THÂN");
-        binding.tvFirstDayTitle.setText("Ngày " + currentDay + " - " + dayTypeName);
-        binding.tvFirstDaySubtitle.setText(durationMin + " phút • " + count + " bài");
+        binding.tvFirstDayLabel.setText(com.homefit.app.util.LocalizationHelper.getLocalizedChallengeTitle(requireContext()));
+        binding.tvFirstDayTitle.setText(com.homefit.app.util.LocalizationHelper.getLocalizedDayTitle(requireContext(), currentDay, dayTypeName));
+        binding.tvFirstDaySubtitle.setText(com.homefit.app.util.LocalizationHelper.getLocalizedDurationAndCount(requireContext(), durationMin, count));
 
         int percent = (int) Math.round((completed / 24.0) * 100);
         binding.pbFirstDay.setProgress(percent);
-        binding.tvFirstDayProgress.setText(completed + "/24 buổi");
+        binding.tvFirstDayProgress.setText(getString(R.string.session_progress_format, completed, 24));
 
         binding.cardFirstDay.setOnClickListener(v ->
             NavHostFragment.findNavController(this).navigate(R.id.action_home_to_challengeWeek));
@@ -119,14 +165,15 @@ public class HomeWorkoutFragment extends Fragment {
     }
 
     private void updateStreakUI() {
-        if (!isAdded()) return;
+        if (!isAdded() || getContext() == null) return;
+        final android.content.Context appContext = requireContext().getApplicationContext();
         AppExecutors.diskIO().execute(() -> {
-            AppDatabase db = AppDatabase.getInstance(requireContext());
+            AppDatabase db = AppDatabase.getInstance(appContext);
             List<Long> completedTimes = db.workoutLogDao().getAllCompletedTimesNow();
             StreakCalculator.Result streakResult = StreakCalculator.calculateStreak(completedTimes);
 
             AppExecutors.mainThread().execute(() -> {
-                if (binding != null) {
+                if (binding != null && isAdded() && getContext() != null) {
                     binding.tvStreakCount.setText(String.valueOf(streakResult.streakCount));
                     if (streakResult.isFlameActive) {
                         int activeColor = requireContext().getColor(R.color.hf_streak);
@@ -143,12 +190,13 @@ public class HomeWorkoutFragment extends Fragment {
     }
 
     private void updateProStateUI() {
-        if (!isAdded()) return;
+        if (!isAdded() || getContext() == null) return;
+        final android.content.Context appContext = requireContext().getApplicationContext();
         AppExecutors.diskIO().execute(() -> {
-            UserProfileEntity profile = AppDatabase.getInstance(requireContext()).userProfileDao().getNow();
+            UserProfileEntity profile = AppDatabase.getInstance(appContext).userProfileDao().getNow();
             boolean isPro = profile != null && profile.isPremium;
             AppExecutors.mainThread().execute(() -> {
-                if (binding != null) {
+                if (binding != null && isAdded()) {
                     if (isPro) {
                         binding.ivProIcon.setImageResource(R.drawable.ic_crown);
                     } else {
@@ -246,14 +294,14 @@ public class HomeWorkoutFragment extends Fragment {
     private void resetChip(android.widget.TextView tv) {
         if (tv == null) return;
         tv.setBackgroundResource(R.drawable.bg_chip_inactive);
-        tv.setTextColor(requireContext().getColor(R.color.hf_on_surface_variant));
+        tv.setTextColor(tv.getContext().getColor(R.color.hf_on_surface_variant));
         tv.setTypeface(null, android.graphics.Typeface.NORMAL);
     }
 
     private void setActiveChip(android.widget.TextView tv) {
         if (tv == null) return;
         tv.setBackgroundResource(R.drawable.bg_chip_active);
-        tv.setTextColor(requireContext().getColor(R.color.hf_primary));
+        tv.setTextColor(tv.getContext().getColor(R.color.hf_primary));
         tv.setTypeface(null, android.graphics.Typeface.BOLD);
     }
 
@@ -261,45 +309,58 @@ public class HomeWorkoutFragment extends Fragment {
         if (binding == null) return;
         com.bumptech.glide.Glide.with(this)
                 .load("https://images.unsplash.com/photo-1549576490-b0b4831ef60a?w=800")
+                .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+                .error(R.drawable.ic_workout_placeholder)
                 .centerCrop()
                 .into(binding.ivForYouCalorieCover);
 
         com.bumptech.glide.Glide.with(this)
                 .load("https://images.unsplash.com/photo-1434596922112-19c563067271?w=800")
+                .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+                .error(R.drawable.ic_workout_placeholder)
                 .centerCrop()
                 .into(binding.ivForYouLegCover);
 
         com.bumptech.glide.Glide.with(this)
                 .load("https://images.unsplash.com/photo-1601422407692-ec4eeec1d9b3?w=800")
+                .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+                .error(R.drawable.ic_workout_placeholder)
                 .centerCrop()
                 .into(binding.ivTabataCover);
 
         com.bumptech.glide.Glide.with(this)
                 .load("https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=800")
+                .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+                .error(R.drawable.ic_workout_placeholder)
                 .centerCrop()
                 .into(binding.ivStretchBackCover);
     }
 
     private void onGroupClicked(LocalExerciseGroupDto group) {
+        if (!isAdded() || getContext() == null) return;
+        final android.content.Context appContext = requireContext().getApplicationContext();
         if (group != null && ("muscle".equalsIgnoreCase(group.group) || "fatloss".equalsIgnoreCase(group.group) || "keepfit".equalsIgnoreCase(group.group))) {
             AppExecutors.diskIO().execute(() -> {
-                UserProfileEntity profile = AppDatabase.getInstance(requireContext()).userProfileDao().getNow();
+                UserProfileEntity profile = AppDatabase.getInstance(appContext).userProfileDao().getNow();
                 boolean isPro = profile != null && profile.isPremium;
 
                 AppExecutors.mainThread().execute(() -> {
+                    if (!isAdded() || getContext() == null) return;
                     if (!isPro) {
                         Bundle args = new Bundle();
                         args.putString("title", group.group_name + " " + group.difficulty);
                         args.putString("duration", group.duration_min + " phút");
                         int count = group.workouts != null ? group.workouts.size() : 13;
                         args.putString("count", count + " Bài tập");
+                        args.putString("groupKey", group.group);
+                        args.putString("coverImageUrl", group.coverImageUrl);
                         NavHostFragment.findNavController(this).navigate(R.id.action_global_lockedWorkout, args);
                     } else {
                         openGroup(group);
                     }
                 });
             });
-        } else {
+        } else if (group != null) {
             openGroup(group);
         }
     }

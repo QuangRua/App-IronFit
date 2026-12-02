@@ -1,6 +1,7 @@
 package com.homefit.app.ui.workout;
 
 import android.app.Dialog;
+import android.content.Context;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -94,14 +95,17 @@ public class AddExerciseBottomSheetDialogFragment extends BottomSheetDialogFragm
 
         adapter = new AddExerciseAdapter(count -> {
             if (count > 0) {
-                btnBottomAction.setText("Thêm (" + count + ")");
+                btnBottomAction.setText(getString(R.string.add_count, count));
             } else {
-                btnBottomAction.setText("Đóng");
+                btnBottomAction.setText(R.string.done);
             }
         });
 
-        adapter.setOnItemClickListener((item, isSelected, callback) ->
-                showConfigureDialog(item, isSelected, callback));
+        adapter.setOnItemClickListener((item, isSelected, callback) -> {
+            ExerciseDetailBottomSheetDialogFragment detailModal = ExerciseDetailBottomSheetDialogFragment.newInstance(item);
+            detailModal.setOnAddClickListener(() -> showConfigureDialog(item, isSelected, callback));
+            detailModal.show(getChildFragmentManager(), "ExerciseDetailModal");
+        });
 
         rvExercises.setLayoutManager(new LinearLayoutManager(requireContext()));
         rvExercises.setAdapter(adapter);
@@ -152,10 +156,16 @@ public class AddExerciseBottomSheetDialogFragment extends BottomSheetDialogFragm
 
         if (item.reps != null && item.reps > 0) {
             etReps.setText(String.valueOf(item.reps));
+        } else if (item.timeSec == null || item.timeSec <= 0) {
+            etReps.setText("10");
         }
+
         if (item.sets != null && item.sets > 0) {
             etSets.setText(String.valueOf(item.sets));
+        } else {
+            etSets.setText("1");
         }
+
         if (item.timeSec != null && item.timeSec > 0) {
             etTimeSec.setText(String.valueOf(item.timeSec));
         }
@@ -194,8 +204,9 @@ public class AddExerciseBottomSheetDialogFragment extends BottomSheetDialogFragm
 
     private void loadExerciseLibrary() {
         allExerciseItems.clear();
+        Context appContext = requireContext().getApplicationContext();
         com.homefit.app.util.AppExecutors.diskIO().execute(() -> {
-            List<com.homefit.app.data.local.entity.ExerciseEntity> entities = com.homefit.app.data.local.AppDatabase.getInstance(requireContext()).exerciseDao().getAllNow();
+            List<com.homefit.app.data.local.entity.ExerciseEntity> entities = com.homefit.app.data.local.AppDatabase.getInstance(appContext).exerciseDao().getAllNow();
             List<CustomWorkoutItem> items = new ArrayList<>();
             if (entities != null && !entities.isEmpty()) {
                 for (com.homefit.app.data.local.entity.ExerciseEntity e : entities) {
@@ -203,6 +214,7 @@ public class AddExerciseBottomSheetDialogFragment extends BottomSheetDialogFragm
                     item.exerciseId = String.valueOf(e.id);
                     item.exerciseName = e.name;
                     item.target = e.description != null ? e.description : "";
+                    item.mediaUrl = (e.mediaUrl != null && !e.mediaUrl.trim().isEmpty()) ? e.mediaUrl : "https://ironfitness-et3g.onrender.com/images/exercises/crunch.png";
                     item.instructions = new ArrayList<>();
                     if (e.description != null) item.instructions.add(e.description);
                     item.tips = "Giữ nhịp thở đều.";
@@ -220,6 +232,7 @@ public class AddExerciseBottomSheetDialogFragment extends BottomSheetDialogFragm
                     item.exerciseId = dto.id;
                     item.exerciseName = dto.name;
                     item.target = dto.target;
+                    item.mediaUrl = (dto.mediaUrl != null && !dto.mediaUrl.trim().isEmpty()) ? dto.mediaUrl : "https://ironfitness-et3g.onrender.com/images/exercises/crunch.png";
                     item.instructions = dto.instructions;
                     item.tips = dto.tips;
 
@@ -237,6 +250,7 @@ public class AddExerciseBottomSheetDialogFragment extends BottomSheetDialogFragm
                                      item2.exerciseName != null ? item2.exerciseName : ""));
 
             com.homefit.app.util.AppExecutors.mainThread().execute(() -> {
+                if (!isAdded() || getContext() == null) return;
                 allExerciseItems.clear();
                 allExerciseItems.addAll(items);
                 updateFilterChipText(allExerciseItems.size());
@@ -313,8 +327,12 @@ public class AddExerciseBottomSheetDialogFragment extends BottomSheetDialogFragm
                 filtered.add(item);
             } else {
                 String normName = stripAccents(item.exerciseName != null ? item.exerciseName : "").toLowerCase(Locale.US);
+                String normLocName = stripAccents(com.homefit.app.util.LocalizationHelper.getLocalizedExerciseName(requireContext(), item)).toLowerCase(Locale.US);
                 String normTarget = stripAccents(item.target != null ? item.target : "").toLowerCase(Locale.US);
-                if (normName.contains(normQuery) || normTarget.contains(normQuery)) {
+                String normLocTarget = stripAccents(com.homefit.app.util.LocalizationHelper.getLocalizedTarget(requireContext(), item.target)).toLowerCase(Locale.US);
+
+                if (normName.contains(normQuery) || normLocName.contains(normQuery)
+                        || normTarget.contains(normQuery) || normLocTarget.contains(normQuery)) {
                     filtered.add(item);
                 }
             }
@@ -326,13 +344,13 @@ public class AddExerciseBottomSheetDialogFragment extends BottomSheetDialogFragm
 
     private void updateFilterChipText(int count) {
         if (selectedAreas.isEmpty()) {
-            chipFilterArea.setText("Tất cả các khu vực (" + count + ")");
+            chipFilterArea.setText(getString(R.string.all_focus_areas_count, count));
         } else if (selectedAreas.size() == 1) {
             chipFilterArea.setText(selectedAreas.get(0) + " (" + count + ")");
         } else if (selectedAreas.size() == 2) {
             chipFilterArea.setText(selectedAreas.get(0) + ", " + selectedAreas.get(1) + " (" + count + ")");
         } else {
-            chipFilterArea.setText(selectedAreas.size() + " khu vực (" + count + ")");
+            chipFilterArea.setText(selectedAreas.size() + " (" + count + ")");
         }
     }
 

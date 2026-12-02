@@ -72,6 +72,25 @@ public class AuthRepository {
         return result;
     }
 
+    public LiveData<Resource<UserProfileEntity>> loginAsGuest() {
+        MutableLiveData<Resource<UserProfileEntity>> result = new MutableLiveData<>(Resource.loading());
+        AppExecutors.diskIO().execute(() -> {
+            long guestId = 999999L;
+            tokenStore.saveSession("GUEST_TOKEN", "GUEST_REFRESH", guestId);
+            UserProfileEntity guestProfile = db.userProfileDao().getNow();
+            if (guestProfile == null) {
+                guestProfile = new UserProfileEntity();
+                guestProfile.userId = guestId;
+                guestProfile.displayName = "Khách hàng";
+                guestProfile.email = "guest@homefit.app";
+                guestProfile.isPremium = false;
+                db.userProfileDao().upsert(guestProfile);
+            }
+            saveProfileAndPost(guestProfile, result);
+        });
+        return result;
+    }
+
     /** Làm mới hồ sơ từ server (GET /me). */
     public LiveData<Resource<UserProfileEntity>> refreshProfile() {
         MutableLiveData<Resource<UserProfileEntity>> result = new MutableLiveData<>(Resource.loading());
@@ -83,7 +102,7 @@ public class AuthRepository {
 
             @Override
             protected void onError(@NonNull String code, @Nullable String message) {
-                result.setValue(Resource.error(code, message));
+                result.postValue(Resource.error(code, message));
             }
         });
         return result;
@@ -99,7 +118,7 @@ public class AuthRepository {
 
             @Override
             protected void onError(@NonNull String code, @Nullable String message) {
-                result.setValue(Resource.error(code, message));
+                result.postValue(Resource.error(code, message));
             }
         });
         return result;
@@ -129,9 +148,36 @@ public class AuthRepository {
 
                         @Override
                         protected void onError(@NonNull String code, @Nullable String message) {
-                            result.setValue(Resource.error(code, message, saved));
+                            result.postValue(Resource.error(code, message, saved));
                         }
                     });
+        });
+        return result;
+    }
+
+    public LiveData<Resource<UserProfileEntity>> upgradePro() {
+        MutableLiveData<Resource<UserProfileEntity>> result = new MutableLiveData<>(Resource.loading());
+        AppExecutors.diskIO().execute(() -> {
+            UserProfileEntity local = db.userProfileDao().getNow();
+            if (local == null) {
+                local = new UserProfileEntity();
+                local.userId = tokenStore.getUserId();
+            }
+            local.isPremium = true;
+            db.userProfileDao().upsert(local);
+            final UserProfileEntity savedLocal = local;
+
+            api.upgradePro().enqueue(new ApiCallback<UserDto>() {
+                @Override
+                protected void onSuccess(@NonNull UserDto body) {
+                    saveProfileAndPost(Mappers.toEntity(body), result);
+                }
+
+                @Override
+                protected void onError(@NonNull String code, @Nullable String message) {
+                    result.postValue(Resource.success(savedLocal));
+                }
+            });
         });
         return result;
     }
@@ -147,16 +193,18 @@ public class AuthRepository {
             @Override
             protected void onSuccess(@NonNull AuthResponse body) {
                 if (body.accessToken == null || body.user == null) {
-                    result.setValue(Resource.error("RESPONSE_ERROR", "Dữ liệu trả về không hợp lệ"));
+                    result.postValue(Resource.error("RESPONSE_ERROR", "Dữ liệu trả về không hợp lệ"));
                     return;
                 }
                 tokenStore.saveSession(body.accessToken, body.refreshToken, body.user.id);
+                com.homefit.app.util.AnalyticsTracker.logLogin(null, "api");
                 saveProfileAndPost(Mappers.toEntity(body.user), result);
             }
 
             @Override
             protected void onError(@NonNull String code, @Nullable String message) {
-                result.setValue(Resource.error(code, message));
+                com.homefit.app.util.AnalyticsTracker.recordNonFatalException(new Exception("Auth error: " + code + " - " + message));
+                result.postValue(Resource.error(code, message));
             }
         };
     }

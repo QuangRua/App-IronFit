@@ -59,7 +59,13 @@ public final class Mappers {
         e.displayName = d.displayName != null ? d.displayName : "";
         e.heightCm = d.heightCm;
         e.weightKg = d.weightKg;
-        e.isPremium = Boolean.TRUE.equals(d.isPremium);
+        e.isPremium = Boolean.TRUE.equals(d.isPremium) || Boolean.TRUE.equals(d.isPro);
+        if (d.proExpiryDate != null) {
+            e.proExpiryDate = DateUtils.parseIso(d.proExpiryDate);
+        }
+        if (e.isPremium && (e.proExpiryDate == null || e.proExpiryDate <= 0)) {
+            e.proExpiryDate = System.currentTimeMillis() + 30L * 24 * 60 * 60 * 1000L;
+        }
         return e;
     }
 
@@ -71,6 +77,8 @@ public final class Mappers {
         r.startedAt = DateUtils.toIso(e.startedAt);
         r.completedAt = DateUtils.toIso(e.completedAt);
         r.totalSeconds = e.totalSeconds;
+        r.activeDurationSec = e.activeDurationSec;
+        r.caloriesBurned = e.caloriesBurned;
         r.exercisesDone = e.exercisesDone;
         return r;
     }
@@ -85,6 +93,8 @@ public final class Mappers {
         e.startedAt = DateUtils.parseIso(d.startedAt);
         e.completedAt = DateUtils.parseIso(d.completedAt);
         e.totalSeconds = d.totalSeconds;
+        e.activeDurationSec = d.activeDurationSec;
+        e.caloriesBurned = d.caloriesBurned;
         e.exercisesDone = d.exercisesDone;
         e.synced = true;
         return e;
@@ -109,6 +119,35 @@ public final class Mappers {
         e.sortOrder = d.sortOrder;
         e.status = d.status != null ? d.status : "DRAFT";
         e.version = d.version;
+        return e;
+    }
+
+    @NonNull
+    public static com.homefit.app.data.local.entity.WorkoutItemEntity toEntity(@NonNull WorkoutDto.WorkoutItemDto d, long defaultWorkoutId) {
+        com.homefit.app.data.local.entity.WorkoutItemEntity e = new com.homefit.app.data.local.entity.WorkoutItemEntity();
+        e.id = d.id != null ? d.id : (System.currentTimeMillis() * 1000L + (long)(Math.random() * 1000));
+        e.workoutId = d.workoutId != null ? d.workoutId : defaultWorkoutId;
+        e.exerciseId = d.exerciseId != null ? d.exerciseId : 0L;
+        e.position = d.position;
+        e.block = d.block != null ? d.block : "B";
+
+        String m = d.measure;
+        if (m == null) m = "reps";
+        if (m.equalsIgnoreCase("giây") || m.equalsIgnoreCase("sec") || m.equalsIgnoreCase("time")) {
+            e.measure = "time";
+        } else {
+            e.measure = "reps";
+        }
+
+        e.value = d.value;
+        e.restAfterSec = d.restAfterSec;
+
+        String nameStr = d.exerciseName;
+        e.exerciseName = nameStr != null ? nameStr : "";
+
+        String media = d.exerciseMediaUrl;
+        e.exerciseMediaUrl = media != null ? media : "";
+        e.exerciseMediaType = d.exerciseMediaType != null ? d.exerciseMediaType : "GIF";
         return e;
     }
 
