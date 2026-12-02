@@ -1,0 +1,8 @@
+flowchart LR
+    V["View<br/>Activity / Fragment"] -- thao tác --> VM["ViewModel<br/>LiveData"]
+    VM -- quan sát --> V
+    VM --> R["Repository"]
+    R -- "đọc/ghi (nguồn chính)" --> L[("Room")]
+    R -- "đồng bộ khi có mạng" --> N["Retrofit + OkHttp<br/>AuthInterceptor, TokenAuthenticator"]
+    N --> S[("Spring Boot API")]
+    N -- "ghi kết quả vào" --> L

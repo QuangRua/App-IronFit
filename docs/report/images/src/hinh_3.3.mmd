@@ -1,0 +1,18 @@
+flowchart TD
+    subgraph Client["Ứng dụng Android (Java, MVVM, Room)"]
+        UI[Fragment / ViewModel]
+        REPO[Repository]
+        ROOM[(Room + SharedPreferences)]
+        UI --> REPO --> ROOM
+    end
+    subgraph Server["Spring Boot"]
+        API["/api/v1 REST + JWT"]
+        ADMIN["/admin Thymeleaf + Session"]
+        SVC[Service / Repository dùng chung]
+        API --> SVC
+        ADMIN --> SVC
+    end
+    DB[(MySQL 8)]
+    REPO -- "REST/JSON + JWT" --> API
+    SVC -- JDBC --> DB
+    AD[Quản trị viên] --> ADMIN

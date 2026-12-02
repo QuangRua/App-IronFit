@@ -1,0 +1,11 @@
+flowchart LR
+    A[Nhập chiều cao cm] --> C["BMI = kg / (m x m)"]
+    B[Nhập cân nặng kg] --> C
+    C --> D{Phân loại}
+    D -- "< 18,5" --> E[Gầy - vàng]
+    D -- "18,5 - 24,9" --> F[Bình thường - xanh lá]
+    D -- "25,0 - 29,9" --> G[Thừa cân - cam]
+    D -- ">= 30" --> H[Béo phì - đỏ]
+    E & F & G & H --> I[Cập nhật thẻ BMI]
+    I --> J[Lưu thay đổi] --> K["Room + PUT /me/profile"]
+    X[Thiếu chiều cao/cân nặng] --> Y[Ẩn thẻ BMI]

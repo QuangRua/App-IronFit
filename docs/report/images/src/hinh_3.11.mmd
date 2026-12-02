@@ -1,0 +1,12 @@
+flowchart TD
+    A[HomeWorkoutFragment] --> B{Cách chọn}
+    B -- Chip nhóm cơ --> C[Lọc theo GroupKey]
+    B -- "Mục tiêu (PopularWorkoutGenerator)" --> D{Cấp độ}
+    D -- Dễ --> D1["11-15 phút, 2 vòng"]
+    D -- "Trung bình" --> D2["20-22 phút, 3 vòng"]
+    D -- Khó --> D3["25-28 phút, cường độ cao"]
+    B -- "Khám phá: lọc thời lượng" --> E["< 7 / 7-15 / > 15 phút"] --> F[FilteredGroupsFragment]
+    C --> G[ExerciseListFragment]
+    D1 & D2 & D3 --> G
+    F --> G
+    G --> H[Bắt đầu tập: PlayerFragment]

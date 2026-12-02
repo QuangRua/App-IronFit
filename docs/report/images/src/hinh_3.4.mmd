@@ -1,0 +1,59 @@
+erDiagram
+    USERS ||--o{ WORKOUT_SESSIONS : "thực hiện"
+    USERS ||--o{ REFRESH_TOKENS : "sở hữu"
+    CATEGORIES ||--o{ EXERCISES : "chứa"
+    CATEGORIES ||--o{ WORKOUT_SESSIONS : "thuộc nhóm"
+    USERS {
+        bigint id PK
+        string email UK
+        string password_hash
+        string google_id
+        string display_name
+        string role "USER | ADMIN"
+        boolean is_premium
+        decimal height_cm
+        decimal weight_kg
+        datetime created_at
+        datetime updated_at
+    }
+    CATEGORIES {
+        bigint id PK
+        string name
+        string slug UK
+        string icon_url
+        int sort_order
+        boolean is_active
+        datetime updated_at
+    }
+    EXERCISES {
+        bigint id PK
+        bigint category_id FK
+        string name
+        text description
+        string media_url
+        string media_type "GIF | VIDEO"
+        int duration_sec
+        int reps
+        int rest_sec
+        int sort_order
+        boolean is_active
+        datetime updated_at
+    }
+    WORKOUT_SESSIONS {
+        bigint id PK
+        bigint user_id FK
+        bigint category_id FK
+        string client_uuid "UNIQUE cùng user_id"
+        datetime started_at
+        datetime completed_at
+        int total_seconds
+        int exercises_done
+    }
+    REFRESH_TOKENS {
+        bigint id PK
+        bigint user_id FK
+        string token_hash "SHA-256"
+        datetime expires_at
+        boolean revoked
+        datetime created_at
+    }

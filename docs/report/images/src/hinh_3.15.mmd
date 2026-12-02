@@ -1,0 +1,5 @@
+flowchart TD
+    E1["Access Token hết hạn (401)"] --> R1["TokenAuthenticator làm mới token; thất bại thì về LoginFragment"]
+    E2["Mất mạng khi đăng ký/đăng nhập"] --> R2["Snackbar báo lỗi, giữ nguyên form"]
+    E3["Mất mạng khi lưu buổi tập"] --> R3["Lưu Room (synced=false), tự đồng bộ khi có mạng"]
+    E4["Thiếu chiều cao/cân nặng"] --> R4["Ẩn thẻ BMI, không lỗi"]

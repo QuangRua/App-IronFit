@@ -1,0 +1,5 @@
+flowchart TD
+    A[Tab Lịch sử] --> B[HistoryViewModel truy vấn Room]
+    B --> C[Lịch tháng 42 ô, chấm ngày có tập]
+    B --> D["SUM(totalSeconds), COUNT(*)"] --> E[Tổng số buổi và tổng số phút]
+    C -- Chọn một ngày --> F[Danh sách buổi tập trong ngày]

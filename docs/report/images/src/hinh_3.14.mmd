@@ -1,0 +1,4 @@
+flowchart LR
+    A[ProfileViewModel theo dõi UserProfileEntity] --> B{isPremium?}
+    B -- true --> C["AdsManager.setAdsEnabled(false)"] --> D[Ẩn adContainer, không tải ads]
+    B -- false --> E["AdsManager.setAdsEnabled(true)"] --> F[Tải Banner AdMob]

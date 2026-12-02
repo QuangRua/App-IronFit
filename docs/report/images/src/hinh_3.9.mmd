@@ -1,0 +1,15 @@
+flowchart TD
+    A[Mở ứng dụng] --> B[SplashFragment]
+    B --> C{Token hợp lệ?}
+    C -- Có --> D[HomeWorkoutFragment]
+    C -- "Không / hết hạn" --> E[LoginFragment]
+    E --> F{Phương thức}
+    F -- Email --> G{AuthValidator hợp lệ?}
+    G -- Không --> H[Báo lỗi tại ô nhập]
+    G -- Có --> I["POST /auth/login"]
+    F -- Google --> J[Lấy ID Token] --> K["POST /auth/google"]
+    I --> L{Kết quả}
+    K --> L
+    L -- Thành công --> M[Lưu token vào TokenStore + restoreHistory] --> D
+    L -- Thất bại --> N[Snackbar báo lỗi]
+    E -- Chưa có tài khoản --> R[RegisterFragment] --> D

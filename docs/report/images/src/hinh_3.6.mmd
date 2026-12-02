@@ -1,0 +1,12 @@
+flowchart TD
+    M[MainActivity + NavHostFragment] --> T1[Tập luyện: HomeWorkoutFragment]
+    M --> T2[Khám phá: DiscoverFragment]
+    M --> T3[Lịch sử: HistoryFragment]
+    M --> T4[Cài đặt: SettingsFragment]
+    S[SplashFragment] --> LG[LoginFragment] --> RG[RegisterFragment]
+    S --> T1
+    LG --> T1
+    T1 --> EL[ExerciseListFragment] --> ED[ExerciseDetailFragment]
+    EL --> PL[PlayerFragment] --> WS[WorkoutSummaryFragment]
+    T2 --> FG[FilteredGroupsFragment] --> EL
+    T4 --> PF[ProfileFragment]

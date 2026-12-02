@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> IDLE
+    IDLE --> PREPARING: loadExercises
+    PREPARING --> EXERCISING: hết 5 giây
+    EXERCISING --> RESTING: hết giờ / bấm Xong / Next (còn bài)
+    RESTING --> EXERCISING: hết nghỉ (rest_sec, mặc định 15s)
+    EXERCISING --> FINISHED: xong bài cuối
+    EXERCISING --> PAUSED: Pause
+    RESTING --> PAUSED: Pause
+    PREPARING --> PAUSED: Pause
+    PAUSED --> EXERCISING: Resume
+    EXERCISING --> EXERCISING: Previous
+    FINISHED --> [*]: lưu Room và đồng bộ

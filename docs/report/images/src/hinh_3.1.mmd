@@ -1,0 +1,22 @@
+flowchart LR
+    U([Người dùng])
+    A([Quản trị viên])
+    subgraph APP["Ứng dụng Android HomeFit"]
+        UC1(Đăng ký / Đăng nhập Email, Google)
+        UC2(Xem và cập nhật hồ sơ, BMI)
+        UC3(Chọn bài tập theo nhóm cơ / mục tiêu / thời lượng)
+        UC4(Xem chi tiết bài tập)
+        UC5(Tập với Workout Player)
+        UC6(Xem lịch sử và thống kê)
+        UC7(Đặt nhắc tập)
+        UC8(Đồng bộ dữ liệu)
+    end
+    subgraph WEB["Trang quản trị web"]
+        UC9(Đăng nhập và xem Dashboard)
+        UC10(Quản lý bài tập và nhóm cơ)
+        UC11(Bật / tắt Premium)
+        UC12(Nhập bài tập từ CSV)
+    end
+    U --- UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7
+    UC5 -. include .-> UC8
+    A --- UC9 & UC10 & UC11 & UC12

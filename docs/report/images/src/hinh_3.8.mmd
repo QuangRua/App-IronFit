@@ -1,0 +1,21 @@
+sequenceDiagram
+    autonumber
+    actor U as Người tập
+    participant P as PlayerViewModel
+    participant R as Room
+    participant S as SyncRepository
+    participant API as Server
+    U->>P: Hoàn thành buổi tập
+    P->>R: Lưu log (clientUuid mới, synced=false)
+    P->>S: syncPending()
+    alt Mất mạng / chưa đăng nhập
+        S-->>R: Giữ synced=false (thử lại lần mở app sau)
+    else Có mạng và đã đăng nhập
+        S->>API: POST /workout-sessions/batch
+        alt 200 OK
+            API-->>S: Danh sách clientUuid đã xử lý hoặc đã tồn tại
+            S->>R: markSynced(uuids)
+        else Lỗi mạng / server
+            S-->>R: Giữ synced=false
+        end
+    end

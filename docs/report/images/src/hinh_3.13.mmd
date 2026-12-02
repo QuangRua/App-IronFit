@@ -1,0 +1,9 @@
+flowchart TD
+    A[Bật công tắc nhắc nhở] --> B{Android 13+ và chưa có quyền?}
+    B -- Có --> C[Xin POST_NOTIFICATIONS]
+    C -- Từ chối --> D[Tắt công tắc, báo từ chối]
+    C -- Cho phép --> E[MaterialTimePicker]
+    B -- Không --> E
+    E --> F[Lưu SettingsStore] --> G[ReminderScheduler đặt AlarmManager]
+    G --> H[Đến giờ: ReminderReceiver hiện thông báo]
+    R[Khởi động lại máy] --> BR[BootReceiver BOOT_COMPLETED] --> I[Đọc SettingsStore, đặt lại báo thức]
